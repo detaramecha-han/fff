@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Kawaii Princess Master DX</title>
+    <style>
+        body { font-family: 'Hiragino Sans', sans-serif; background: #fff0f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; overflow: hidden; }
+        #game-container { background: white; border: 8px solid #ffb6c1; border-radius: 30px; width: 550px; padding: 20px; box-shadow: 0 15px 50px rgba(0,0,0,0.2); text-align: center; position: relative; }
+        
+        /* キャラクター表示エリア */
+        #stage { 
+            height: 350px; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            position: relative; 
+            background: radial-gradient(circle, #fff, #ffe4e1);
+            border-radius: 20px; 
+            margin-bottom: 20px; 
+            border: 4px solid #ffb6c1;
+            overflow: hidden;
+        }
+        
+        /* 生成された画像を表示する */
+        #char-img {
+            height: 100%;
+            width: auto;
+            z-index: 5;
+            transition: transform 0.5s ease-out, filter 0.5s;
+        }
+
+        /* 成長エフェクト（オーラ） */
+        #aura {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255,105,180,0.4), transparent 70%);
+            display: none;
+            z-index: 2;
+            animation: pulse 2s infinite alternate;
+        }
+        @keyframes pulse { from { transform: scale(0.8); opacity: 0.5; } to { transform: scale(1.2); opacity: 1; } }
+
+        .status-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 20px; }
+        .status-item { background: #fff5f8; padding: 10px; border-radius: 15px; border: 1px solid #ffb6c1; color: #ff1493; font-weight: bold; }
+        
+        .btn-group { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        button { background: #ff69b4; color: white; border: none; padding: 15px; border-radius: 50px; cursor: pointer; font-size: 16px; font-weight: bold; box-shadow: 0 4px 0 #db7093; transition: 0.1s; }
+        button:active { transform: translateY(3px); box-shadow: 0 1px 0 #db7093; }
+        
+        /* ご褒美演出 */
+        #reward-modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); border-radius: 25px; display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 100; }
+        .celebration { font-size: 80px; animation: bounce 0.5s infinite; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div style="font-size: 20px; font-weight: bold; color: #ff69b4; margin-bottom: 5px;">
+        育成期間 残り: <span id="days">30</span> 日
+    </div>
+
+    <div id="stage">
+        <div id="aura"></div>
+        <img id="char-img" src="" alt="Princess">
+    </div>
+
+    <div class="status-grid">
+        <div class="status-item">Lv: <span id="level">1</span></div>
+        <div class="status-item">💖 体力: <span id="hp">100</span></div>
+        <div class="status-item">💎 魅力: <span id="cha">0</span></div>
+        <div class="status-item">🌟 魔法: <span id="mag">0</span></div>
+    </div>
+
+    <div class="btn-group">
+        <button onclick="train('dance')">ダンスレッスン</button>
+        <button onclick="train('magic')">魔法の修行</button>
+        <button onclick="train('treat')">ご褒美をあげる</button>
+        <button onclick="rest()">ゆっくり休ませる</button>
+    </div>
+
+    <div id="reward-modal" onclick="this.style.display='none'">
+        <div class="celebration" id="reward-emoji">🍭</div>
+        <h2 style="color: #ff1493;">ご褒美タイム！</h2>
+        <p id="reward-text" style="font-weight: bold;"></p>
+        <p style="color: #999;">(クリックで閉じる)</div>
+    </div>
+</div>
+
+<script>
+    let stats = { days: 30, hp: 100, cha: 0, mag: 0, level: 1 };
+
+    function train(type) {
+        if (stats.days <= 0) return;
+        if (stats.hp < 20) { alert("彼女が疲れているティン！休ませてあげてティン！"); return; }
+
+        stats.days--;
+        if (type === 'dance') {
+            stats.cha += 10;
+            stats.hp -= 25;
+            checkLevel();
+        } else if (type === 'magic') {
+            stats.mag += 10;
+            stats.hp -= 25;
+            checkLevel();
+        } else if (type === 'treat') {
+            stats.cha += 5;
+            stats.mag += 5;
+            stats.hp = Math.min(100, stats.hp + 20);
+            showReward("おいしいケーキを食べたティン！", "🍰");
+        }
+        updateUI();
+    }
+
+    function rest() {
+        stats.days--;
+        stats.hp = 100;
+        updateUI();
+    }
+
+    function checkLevel() {
+        let newLevel = Math.floor((stats.cha + stats.mag) / 30) + 1;
+        if (newLevel > stats.level) {
+            stats.level = newLevel;
+            showReward(`レベルアップだティン！Lv.${stats.level}になったティン！`, "🎊");
+            // レベルアップ演出
+            const img = document.getElementById('char-img');
+            img.style.transform = "scale(1.1)";
+            setTimeout(() => img.style.transform = "scale(1.0)", 500);
+        }
+    }
+
+    function showReward(text, emoji) {
+        document.getElementById('reward-text').innerText = text;
+        document.getElementById('reward-emoji').innerText = emoji;
+        document.getElementById('reward-modal').style.display = 'flex';
+    }
+
+    function updateUI() {
+        document.getElementById('days').innerText = stats.days;
+        document.getElementById('hp').innerText = stats.hp;
+        document.getElementById('cha').innerText = stats.cha;
+        document.getElementById('mag').innerText = stats.mag;
+        document.getElementById('level').innerText = stats.level;
+
+        const aura = document.getElementById('aura');
+        const img = document.getElementById('char-img');
+        
+        // 成長による視認変化
+        if (stats.level >= 5) {
+            aura.style.display = 'block';
+            img.style.filter = "contrast(1.1) brightness(1.1) drop-shadow(0 0 10px gold)";
+        }
+
+        if (stats.days <= 0) {
+            alert(`育成終了！最終レベルは ${stats.level} だティン。彼女は最高のプリンセスになったティン！`);
+            location.reload();
+        }
+    }
+</script>
+</body>
+</html>
